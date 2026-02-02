@@ -1,0 +1,108 @@
+# E-Book Store with M-Pesa Integration
+
+A clean, simple e-book store built to demonstrate **M-Pesa Express (STK Push)** integration using the Safaricom Sandbox.
+
+## 🚀 Features
+
+-   **Frontend**: Next.js 14 + Tailwind CSS (Clean, minimal checkout UI)
+-   **Backend**: Node.js + Express + MongoDB
+-   **Payments**: M-Pesa STK Push (Sandbox) with callback handling and status polling
+-   **Architecture**: Decoupled Frontend and Backend
+
+## 🛠️ Project Structure
+
+```
+/ebook-mpesa-test
+│
+├── frontend/        # Next.js App
+│   ├── app/         # App Router Pages
+│   ├── components/  # UI Components (BookCard, CheckoutModal)
+│   └── ...
+│
+└── backend/         # Express API
+    ├── src/
+    │   ├── config/  # DB & M-Pesa Config
+    │   ├── controllers/
+    │   ├── models/
+    │   └── routes/
+    └── ...
+```
+
+## ⚙️ Prerequisites
+
+-   Node.js (v18+)
+-   MongoDB Atlas Connection String
+-   Safaricom Daraja Sandbox Account (Consumer Key & Secret, Passkey)
+
+## 🏃‍♂️ Local Setup
+
+### 1. Backend Setup
+
+```bash
+cd backend
+npm install
+```
+
+Create `.env` in `backend/` based on `.env.example`:
+
+```env
+PORT=5000
+MONGODB_URI=mongodb+srv://Francis:Frangretito@66@cluster0.ljppbbj.mongodb.net/?appName=Cluster0
+# Get these from Safaricom Developer Portal (Sandbox)
+MPESA_CONSUMER_KEY=...
+MPESA_CONSUMER_SECRET=...
+MPESA_PASSKEY=...
+MPESA_CALLBACK_URL=https://your-ngrok-url.ngrok-free.app/api/mpesa/callback
+```
+*Note: For local testing, use ngrok to expose your localhost:5000 for callbacks.*
+
+Run the server:
+```bash
+npm run dev
+```
+
+### 2. Frontend Setup
+
+```bash
+cd frontend
+npm install
+npm install -D tailwindcss@3.4.1 postcss@8.4.35 autoprefixer@10.4.18
+```
+
+Create `.env` in `frontend/` (optional, defaults to localhost):
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
+```
+
+Run the frontend:
+```bash
+npm run dev
+```
+
+Visit `http://localhost:3000`.
+
+## 🧪 Testing M-Pesa (Sandbox)
+
+1.  Open the app.
+2.  Click **Buy with M-Pesa**.
+3.  Enter a test phone number (e.g., `07...`).
+4.  Check your phone (or simulator) for the STK Push.
+5.  Enter PIN to complete.
+6.  The app will poll for status and show a generic success message + download link.
+
+## 📦 Deployment
+
+### Backend (Render)
+1.  Create a Web Service on Render connected to your repo (`backend` root).
+2.  Set Build Command: `npm install`
+3.  Set Start Command: `node src/server.js`
+4.  Add Environment Variables from your `.env`.
+
+### Frontend (Vercel)
+1.  Import project to Vercel (`frontend` root).
+2.  Add `NEXT_PUBLIC_API_URL` environment variable pointing to your Render backend URL.
+3.  Deploy.
+
+---
+**Note**: This is a learning project, not for production use.
