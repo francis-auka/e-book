@@ -92,27 +92,52 @@ Visit `http://localhost:3000`.
 6.  The app will poll for status and show a generic success message + download link.
 
 
-## 📖 M-Pesa Integration Guide
 
-This project implements M-Pesa Express (STK Push) using a decoupled architecture. Below is a breakdown of how to implement it:
+## 🛠️ Step-by-Step M-Pesa STK Push Implementation
 
-### 1. Authentication
-The `getAccessToken` method in `backend/src/config/mpesa.js` generates an OAuth token by passing your Consumer Key and Consumer Secret to Safaricom's OAuth API.
+Follow these steps to implement M-Pesa STK Push in your own project:
 
-### 2. Initiating STK Push
-The `initiatePay` function in `backend/src/controllers/payment.controller.js` does the following:
-- Formats the phone number to `254XXXXXXXXX`.
-- Generates a **Password** using `Base64(Shortcode + Passkey + Timestamp)`.
-- Sends a POST request to Safaricom's STK Push endpoint.
-- Saves the `CheckoutRequestID` to MongoDB to track the transaction.
+### Step 1: Daraja Portal Setup
+1.  Go to the [Safaricom Developer Portal](https://developer.safaricom.co.ke/) and create an account.
+2.  Create a new **Sandbox App**. Select "Lipa na M-Pesa Sandbox".
+3.  Copy your **Consumer Key** and **Consumer Secret**.
+4.  Go to the "Test Credentials" page and copy the **LNM Passkey**.
 
-### 3. Callback Handling
-Safaricom sends an asynchronous response (callback) to the `MPESA_CALLBACK_URL` you provided.
-- The `handleCallback` in `backend/src/controllers/mpesa.controller.js` processes this.
-- If `ResultCode` is `0`, it marks the order as `completed` and stores the `MpesaReceiptNumber`.
+### Step 2: Backend Configuration
+Initialize your environment variables in a `.env` file:
+```env
+MPESA_CONSUMER_KEY=your_key
+MPESA_CONSUMER_SECRET=your_secret
+MPESA_PASSKEY=your_passkey
+MPESA_SHORTCODE=174379
+MPESA_CALLBACK_URL=https://your-domain.com/api/mpesa/callback
+```
 
-### 4. Frontend Polling
-Since callbacks are asynchronous, the frontend polls the backend endpoint `/api/payment-status/:orderId` every 3 seconds to check if the status has changed from `pending` to `completed` or `failed`.
+### Step 3: Generate OAuth Access Token
+Create a utility to fetch the OAuth token from Safaricom. This token is required for all subsequent API calls.
+*See: `backend/src/config/mpesa.js`*
+
+### Step 4: Implement STK Push Initiation
+Create a controller that:
+1.  Generates a **Timestamp** (format: `YYYYMMDDHHmmss`).
+2.  Creates a **Password** by base64 encoding `ShortCode + Passkey + Timestamp`.
+3.  Sends a POST request to Safaricom's `/mpesa/stkpush/v1/processrequest`.
+4.  **Important:** Save the `CheckoutRequestID` in your database to link the transaction with the callback later.
+*See: `backend/src/controllers/payment.controller.js`*
+
+### Step 5: Handle the Callback
+Safaricom will call your `MPESA_CALLBACK_URL` once the user enters their PIN.
+1.  Create a **public POST endpoint** (unprotected by Auth) for the callback.
+2.  Extract `CheckoutRequestID` and `ResultCode`.
+3.  If `ResultCode === 0`, update the transaction as successful.
+*See: `backend/src/controllers/mpesa.controller.js`*
+
+### Step 6: Frontend Polling
+Since the callback happens between Safaricom and your server, the client-side needs a way to know when it's done:
+1.  On the frontend, after initiating the push, get the `orderId`.
+2.  Use `setInterval` to call a "Check Status" endpoint on your backend every 3-5 seconds.
+3.  Stop polling once the backend reports the order is `completed` or `failed`.
+*See: `frontend/components/CheckoutModal.jsx`*
 
 ---
 
